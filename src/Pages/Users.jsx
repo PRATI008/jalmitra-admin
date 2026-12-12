@@ -16,12 +16,16 @@ import {
 } from "react-icons/fa";
 import "../Pages/CSS/Users.css";
 import adminApi from "../services/api";
+import { showSuccess, showError, showWarning, confirmAction } from "../utils/notify";
+import { TableSkeleton, TableEmptyState, TablePagination } from "../Components/AdminTableControls";
 
 const Users = () => {
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState([]);
   const [modalShow, setModalShow] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
 
   // New user form state
   const [name, setName] = useState("");
@@ -51,7 +55,7 @@ const Users = () => {
   const handleCreateUser = async (e) => {
     e.preventDefault();
     if (!name.trim() || !mobile.trim()) {
-      alert("Name and mobile number are required");
+      showWarning("Name and mobile number are required");
       return;
     }
 
@@ -66,7 +70,7 @@ const Users = () => {
       });
 
       setUsers(prev => [newUser, ...prev]);
-      alert("User created successfully!");
+      showSuccess("User created successfully!");
       setModalShow(false);
       setName("");
       setMobile("");
@@ -74,7 +78,7 @@ const Users = () => {
       setLocation("");
       setAddress("");
     } catch (err) {
-      alert(err.message || "Failed to create user");
+      showError(err.message || "Failed to create user");
     } finally {
       setCreating(false);
     }
@@ -87,18 +91,21 @@ const Users = () => {
       setUsers(prev =>
         prev.map(u => (u.id === id ? { ...u, status: newStatus } : u))
       );
+      showSuccess(`User status updated to ${newStatus}`);
     } catch (err) {
-      alert("Failed to update status");
+      showError("Failed to update status");
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this customer?")) return;
+    const res = await confirmAction("Delete Customer?", "Are you sure you want to delete this customer?", "Yes, delete");
+    if (!res.isConfirmed) return;
     try {
       await adminApi.deleteUser(id);
       setUsers(prev => prev.filter(u => u.id !== id));
+      showSuccess("Customer deleted");
     } catch (err) {
-      alert("Failed to delete user");
+      showError("Failed to delete user");
     }
   };
 
@@ -110,6 +117,7 @@ const Users = () => {
 
   const activeUsers = users.filter(u => (u.status || "Active") === "Active").length;
   const blockedUsers = users.filter(u => u.status === "Blocked").length;
+  const paginatedUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <DashboardLayout>
@@ -195,8 +203,8 @@ const Users = () => {
             </div>
           </div>
 
-          <div className="users-table-scroll">
-            <Table className="users-table" responsive hover>
+          <div className="saas-table-scroll">
+            <Table className="saas-table users-table" responsive hover>
               <thead>
                 <tr>
                   <th>Customer</th>
@@ -209,8 +217,10 @@ const Users = () => {
               </thead>
 
               <tbody>
-                {filteredUsers.length > 0 ? (
-                  filteredUsers.map((user) => (
+                {loading ? (
+                  <TableSkeleton rows={5} cols={6} />
+                ) : paginatedUsers.length > 0 ? (
+                  paginatedUsers.map((user) => (
                     <tr key={user.id}>
                       <td>
                         <div className="users-name-cell">
@@ -285,19 +295,22 @@ const Users = () => {
                     </tr>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan="6" className="users-empty">
-                      {loading ? "Loading customers..." : "No customers found matching search."}
-                    </td>
-                  </tr>
+                  <TableEmptyState
+                    icon={<FaUsers />}
+                    title="No customers found"
+                    subtitle="Try a different name, phone number, or city."
+                  />
                 )}
               </tbody>
             </Table>
           </div>
 
-          <div className="users-table-footer">
-            Showing {filteredUsers.length} of {users.length} registered customers
-          </div>
+          <TablePagination
+            currentPage={page}
+            totalItems={filteredUsers.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
         </div>
 
         {/* Modal: Create Customer */}

@@ -14,12 +14,16 @@ import {
 } from "react-icons/fa";
 import "../Pages/CSS/Orders.css";
 import adminApi from "../services/api";
+import { showSuccess, showError } from "../utils/notify";
+import { TableSkeleton, TableEmptyState, TablePagination } from "../Components/AdminTableControls";
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
 
   const fetchOrders = async () => {
     try {
@@ -36,6 +40,8 @@ const Orders = () => {
 
   useEffect(() => {
     fetchOrders();
+    const timer = setInterval(fetchOrders, 5000);
+    return () => clearInterval(timer);
   }, []);
 
   const handleUpdateStatus = async (orderId, newStatus) => {
@@ -44,9 +50,9 @@ const Orders = () => {
       setOrders(prev =>
         prev.map(o => (String(o.orderId || o.id) === String(orderId) ? { ...o, status: newStatus } : o))
       );
-      alert(`Order #${orderId} status updated to ${newStatus}`);
+      showSuccess(`Order #${orderId} updated to ${newStatus}`);
     } catch (err) {
-      alert("Failed to update order status");
+      showError("Failed to update order status");
     }
   };
 
@@ -65,6 +71,7 @@ const Orders = () => {
   const deliveredCount = orders.filter(o => o.status === "Delivered").length;
   const pendingCount = orders.filter(o => o.status !== "Delivered" && o.status !== "Cancelled").length;
   const cancelledCount = orders.filter(o => o.status === "Cancelled").length;
+  const paginatedOrders = filteredOrders.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <DashboardLayout>
@@ -138,8 +145,8 @@ const Orders = () => {
             </div>
           </div>
 
-          <div className="orders-table-wrapper">
-            <Table responsive hover className="admin-orders-table">
+          <div className="saas-table-scroll">
+            <Table responsive hover className="saas-table admin-orders-table">
               <thead>
                 <tr>
                   <th>Order ID</th>
@@ -153,8 +160,10 @@ const Orders = () => {
               </thead>
 
               <tbody>
-                {filteredOrders.length > 0 ? (
-                  filteredOrders.map((ord) => {
+                {loading ? (
+                  <TableSkeleton rows={5} cols={7} />
+                ) : paginatedOrders.length > 0 ? (
+                  paginatedOrders.map((ord) => {
                     const id = ord.orderId || ord.id;
                     const custName = ord.userDetails?.name || ord.customerName || "Customer";
                     const mobile = ord.userDetails?.mobile || ord.customerMobile || "+91 98765 43210";
@@ -231,15 +240,21 @@ const Orders = () => {
                     );
                   })
                 ) : (
-                  <tr>
-                    <td colSpan="7" style={{ textAlign: 'center', padding: '30px', color: '#8aa1b4' }}>
-                      {loading ? "Loading orders..." : "No orders found for this criteria."}
-                    </td>
-                  </tr>
+                  <TableEmptyState
+                    icon={<FaShoppingCart />}
+                    title="No orders found"
+                    subtitle="No platform orders match your current search or filter."
+                  />
                 )}
               </tbody>
             </Table>
           </div>
+          <TablePagination
+            currentPage={page}
+            totalItems={filteredOrders.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
         </div>
       </div>
     </DashboardLayout>

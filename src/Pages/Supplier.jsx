@@ -17,12 +17,16 @@ import {
 } from "react-icons/fa";
 import "../Pages/CSS/Supplier.css";
 import adminApi from "../services/api";
+import { showSuccess, showError, showWarning, confirmAction } from "../utils/notify";
+import { TableSkeleton, TableEmptyState, TablePagination } from "../Components/AdminTableControls";
 
 const Supplier = () => {
   const [search, setSearch] = useState("");
   const [suppliers, setSuppliers] = useState([]);
   const [modalShow, setModalShow] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
 
   // New supplier form state
   const [name, setName] = useState("");
@@ -53,7 +57,7 @@ const Supplier = () => {
   const handleCreateSupplier = async (e) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) {
-      alert("Supplier name and contact phone are required");
+      showWarning("Supplier name and contact phone are required");
       return;
     }
 
@@ -70,7 +74,7 @@ const Supplier = () => {
       });
 
       setSuppliers(prev => [newSup, ...prev]);
-      alert("Supplier registered successfully!");
+      showSuccess("Supplier registered successfully!");
       setModalShow(false);
       setName("");
       setBusiness("");
@@ -78,7 +82,7 @@ const Supplier = () => {
       setEmail("");
       setLocation("");
     } catch (err) {
-      alert(err.message || "Failed to create supplier");
+      showError(err.message || "Failed to create supplier");
     } finally {
       setCreating(false);
     }
@@ -90,18 +94,21 @@ const Supplier = () => {
       setSuppliers(prev =>
         prev.map(s => (s.id === id ? { ...s, status } : s))
       );
+      showSuccess(`Supplier status changed to ${status}`);
     } catch (err) {
-      alert("Failed to update status");
+      showError("Failed to update status");
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this supplier?")) return;
+    const res = await confirmAction("Delete Supplier?", "Are you sure you want to delete this supplier?", "Yes, delete");
+    if (!res.isConfirmed) return;
     try {
       await adminApi.deleteSupplier(id);
       setSuppliers(prev => prev.filter(s => s.id !== id));
+      showSuccess("Supplier deleted");
     } catch (err) {
-      alert("Failed to delete supplier");
+      showError("Failed to delete supplier");
     }
   };
 
@@ -113,6 +120,7 @@ const Supplier = () => {
 
   const approved = suppliers.filter(s => (s.status || "Approved") === "Approved").length;
   const pending = suppliers.filter(s => s.status === "Pending").length;
+  const paginatedSuppliers = filteredSuppliers.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <DashboardLayout>
@@ -200,8 +208,8 @@ const Supplier = () => {
             </div>
           </div>
 
-          <div className="supplier-table-wrapper">
-            <Table className="supplier-table" responsive hover>
+          <div className="saas-table-scroll">
+            <Table className="saas-table supplier-table" responsive hover>
               <thead>
                 <tr>
                   <th>Supplier</th>
@@ -214,8 +222,10 @@ const Supplier = () => {
               </thead>
 
               <tbody>
-                {filteredSuppliers.length > 0 ? (
-                  filteredSuppliers.map((supplier) => (
+                {loading ? (
+                  <TableSkeleton rows={5} cols={6} />
+                ) : paginatedSuppliers.length > 0 ? (
+                  paginatedSuppliers.map((supplier) => (
                     <tr key={supplier.id}>
                       <td>
                         <div className="supplier-person">
@@ -321,15 +331,21 @@ const Supplier = () => {
                     </tr>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan="6" className="supplier-empty">
-                      {loading ? "Loading suppliers..." : "No suppliers found matching your query."}
-                    </td>
-                  </tr>
+                  <TableEmptyState
+                    icon={<FaStore />}
+                    title="No suppliers found"
+                    subtitle="No registered water vendors match your search."
+                  />
                 )}
               </tbody>
             </Table>
           </div>
+          <TablePagination
+            currentPage={page}
+            totalItems={filteredSuppliers.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
         </div>
 
         {/* Modal: Onboard New Supplier */}

@@ -13,12 +13,16 @@ import {
 } from "react-icons/fa";
 import "../Pages/CSS/Subscription.css";
 import adminApi from "../services/api";
+import { showSuccess, showError, showWarning, confirmAction } from "../utils/notify";
+import { TableSkeleton, TableEmptyState, TablePagination } from "../Components/AdminTableControls";
 
 const Subscription = () => {
   const [search, setSearch] = useState("");
   const [modalShow, setModalShow] = useState(false);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
 
   // New subscription plan form state
   const [name, setName] = useState("");
@@ -47,7 +51,7 @@ const Subscription = () => {
   const handleCreatePlan = async (e) => {
     e.preventDefault();
     if (!name.trim() || !price) {
-      alert("Plan name and price are required");
+      showWarning("Plan name and price are required");
       return;
     }
 
@@ -61,14 +65,14 @@ const Subscription = () => {
       });
 
       setPlans(prev => [...prev, newPlan]);
-      alert("Subscription plan created successfully!");
+      showSuccess("Subscription plan created!");
       setModalShow(false);
       setName("");
       setPrice("");
       setDuration("1 Month");
       setFeatures("");
     } catch (err) {
-      alert(err.message || "Failed to create subscription plan");
+      showError(err.message || "Failed to create subscription plan");
     } finally {
       setCreating(false);
     }
@@ -81,18 +85,21 @@ const Subscription = () => {
       setPlans(prev =>
         prev.map(p => (p.id === id ? { ...p, status: newStatus } : p))
       );
+      showSuccess(`Plan status updated to ${newStatus}`);
     } catch (err) {
-      alert("Failed to update plan status");
+      showError("Failed to update plan status");
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this subscription plan?")) return;
+    const res = await confirmAction("Delete Plan?", "Are you sure you want to delete this subscription plan?", "Yes, delete");
+    if (!res.isConfirmed) return;
     try {
       await adminApi.deleteSubscription(id);
       setPlans(prev => prev.filter(p => p.id !== id));
+      showSuccess("Subscription plan deleted");
     } catch (err) {
-      alert("Failed to delete subscription plan");
+      showError("Failed to delete subscription plan");
     }
   };
 
@@ -104,6 +111,7 @@ const Subscription = () => {
 
   const activePlans = plans.filter(p => (p.status || "Active") === "Active").length;
   const inactivePlans = plans.filter(p => p.status === "Inactive").length;
+  const paginatedPlans = filteredPlans.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <DashboardLayout>
@@ -190,8 +198,8 @@ const Subscription = () => {
             </div>
           </div>
 
-          <div className="subscription-table-wrapper">
-            <table className="subscription-table">
+          <div className="saas-table-scroll">
+            <table className="saas-table subscription-table">
               <thead>
                 <tr>
                   <th>Plan Name</th>
@@ -204,8 +212,10 @@ const Subscription = () => {
               </thead>
 
               <tbody>
-                {filteredPlans.length > 0 ? (
-                  filteredPlans.map((plan) => (
+                {loading ? (
+                  <TableSkeleton rows={4} cols={6} />
+                ) : paginatedPlans.length > 0 ? (
+                  paginatedPlans.map((plan) => (
                     <tr key={plan.id}>
                       <td>
                         <div className="subscription-plan-name">
@@ -270,15 +280,21 @@ const Subscription = () => {
                     </tr>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan="6" className="subscription-empty">
-                      {loading ? "Loading plans..." : "No subscription plans found."}
-                    </td>
-                  </tr>
+                  <TableEmptyState
+                    icon={<FaCreditCard />}
+                    title="No subscription plans found"
+                    subtitle="Create a new water package plan to get started."
+                  />
                 )}
               </tbody>
             </table>
           </div>
+          <TablePagination
+            currentPage={page}
+            totalItems={filteredPlans.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
         </div>
 
         {/* Modal: Create Subscription */}

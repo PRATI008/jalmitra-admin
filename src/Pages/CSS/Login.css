@@ -3,28 +3,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f0f7fd 0%, #e1eff9 100%);
-  padding: 20px;
-  font-family: var(--font-family, 'Poppins', sans-serif);
+  background: radial-gradient(circle at 15% 15%, #E0F2FE 0%, #F8FAFC 50%, #EEF2FF 100%);
+  padding: var(--space-6);
+  font-family: var(--font-body);
 }
 
 .admin-login-card {
   display: flex;
   width: 100%;
-  max-width: 900px;
-  background: #ffffff;
-  border-radius: 24px;
+  max-width: 880px;
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 15px 40px rgba(10, 143, 218, 0.12);
-  border: 1px solid #e1ecf4;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-color);
+  animation: pageFadeIn 220ms ease-out;
 }
 
 /* Left Brand Side */
 .login-brand-side {
   flex: 1;
-  background: linear-gradient(145deg, #0a8fda 0%, #066fa9 100%);
-  color: white;
-  padding: 45px 35px;
+  background: linear-gradient(145deg, #0B192C 0%, #0A5E96 55%, #0A8FDA 100%);
+  color: #ffffff;
+  padding: 44px 36px;
   display: flex;
   flex-direction: column;
   justify-content: center;

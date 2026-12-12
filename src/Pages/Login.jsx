@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaLock, FaEnvelope, FaEye, FaEyeSlash } from 'react-icons/fa';
+import { FaLock, FaEnvelope, FaEye, FaEyeSlash, FaTint, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import '../Pages/CSS/Login.css';
 import adminApi from '../services/api';
+import { showSuccess, showError } from '../utils/notify';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -11,6 +12,13 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const token = localStorage.getItem('adminToken');
+    if (token) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [navigate]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -24,9 +32,12 @@ const Login = () => {
     setLoading(true);
     try {
       await adminApi.login(email, password);
-      navigate('/dashboard');
+      showSuccess('Signed in to Admin Dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(err.message || 'Invalid admin credentials');
+      const msg = err.message || 'Invalid admin credentials';
+      setError(msg);
+      showError(msg);
     } finally {
       setLoading(false);
     }
@@ -43,15 +54,15 @@ const Login = () => {
         {/* Left Side Branding */}
         <div className="login-brand-side">
           <div className="brand-logo-circle">
-            💧
+            <FaTint />
           </div>
           <h2>JalMitra</h2>
           <p className="brand-badge">Super Admin Portal</p>
           <div className="brand-features">
-            <div className="feat-item">✓ Complete Platform Analytics</div>
-            <div className="feat-item">✓ Real-time Order Monitoring</div>
-            <div className="feat-item">✓ Supplier Approvals & Blocking</div>
-            <div className="feat-item">✓ Subscription Plan Management</div>
+            <div className="feat-item"><FaCheckCircle /> Complete Platform Analytics</div>
+            <div className="feat-item"><FaCheckCircle /> Real-time Order Monitoring</div>
+            <div className="feat-item"><FaCheckCircle /> Supplier Approvals &amp; Blocking</div>
+            <div className="feat-item"><FaCheckCircle /> Subscription Plan Management</div>
           </div>
         </div>
 
@@ -63,8 +74,8 @@ const Login = () => {
           </div>
 
           {error && (
-            <div className="login-error-alert">
-              ⚠️ {error}
+            <div className="login-error-alert" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <FaExclamationTriangle /> {error}
             </div>
           )}
 
