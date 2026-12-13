@@ -1,29 +1,33 @@
-import Swal from 'sweetalert2';
+import { createElement as h } from 'react';
+import { toast } from 'react-toastify';
 
-export const Toast = Swal.mixin({
-  toast: true,
-  position: 'top-end',
-  showConfirmButton: false,
-  timer: 2200,
-  timerProgressBar: true,
-  didOpen: (toast) => {
-    toast.onmouseenter = Swal.stopTimer;
-    toast.onmouseleave = Swal.resumeTimer;
-  }
-});
+export const showSuccess = (message) => toast.success(message);
+export const showError = (message) => toast.error(message);
+export const showWarning = (message) => toast.warn(message);
 
-export const showSuccess = (title) => Toast.fire({ icon: 'success', title });
-export const showError = (title) => Toast.fire({ icon: 'error', title });
-export const showWarning = (title) => Toast.fire({ icon: 'warning', title });
-
+// Toastify has no confirm popup, so this shows a toast with two buttons.
 export const confirmAction = (title, text, confirmText = 'Yes, continue') =>
-  Swal.fire({
-    icon: 'question',
-    title,
-    text,
-    showCancelButton: true,
-    confirmButtonColor: '#0a8fda',
-    cancelButtonColor: '#647d96',
-    confirmButtonText: confirmText
+  new Promise((resolve) => {
+    let answered = false;
+    const answer = (closeToast, isConfirmed) => {
+      answered = true;
+      resolve({ isConfirmed });
+      closeToast();
+    };
+    toast(
+      ({ closeToast }) =>
+        h('div', { className: 'confirm-toast' },
+          h('strong', null, title),
+          h('p', null, text),
+          h('div', { className: 'confirm-toast-actions' },
+            h('button', { type: 'button', className: 'confirm-no', onClick: () => answer(closeToast, false) }, 'No'),
+            h('button', { type: 'button', className: 'confirm-yes', onClick: () => answer(closeToast, true) }, confirmText))),
+      {
+        position: 'top-center',
+        autoClose: false,
+        closeOnClick: false,
+        draggable: false,
+        onClose: () => { if (!answered) resolve({ isConfirmed: false }); },
+      }
+    );
   });
-

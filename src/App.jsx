@@ -7,16 +7,20 @@ import Supplier from './Pages/Supplier';
 import Subscription from './Pages/Subscription';
 import Orders from './Pages/Orders';
 
+// Admin pages open only after login
+const Private = ({ children }) =>
+  localStorage.getItem('adminToken') ? children : <Navigate to="/" replace />;
+
 const App = () => {
   return (
     <Router>
       <Routes>
         <Route path='/' element={<Login />} />
-        <Route path='/dashboard' element={<Dashboard />} />
-        <Route path='/orders' element={<Orders />} />
-        <Route path='/user' element={<Users />} />
-        <Route path='/supplier' element={<Supplier />} />
-        <Route path='/subscription' element={<Subscription />} />
+        <Route path='/dashboard' element={<Private><Dashboard /></Private>} />
+        <Route path='/orders' element={<Private><Orders /></Private>} />
+        <Route path='/user' element={<Private><Users /></Private>} />
+        <Route path='/supplier' element={<Private><Supplier /></Private>} />
+        <Route path='/subscription' element={<Private><Subscription /></Private>} />
         <Route path='*' element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Router>
