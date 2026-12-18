@@ -114,6 +114,15 @@ export const adminApi = {
     }
   },
 
+  async getSupplierDetails(id) {
+    const res = await fetch(`${API_BASE}/admin/suppliers/${id}/details`);
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Failed to fetch supplier details');
+    }
+    return data.data;
+  },
+
   async createSupplier(supplierData) {
     const res = await fetch(`${API_BASE}/admin/suppliers`, {
       method: 'POST',

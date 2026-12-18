@@ -5,7 +5,6 @@ import Dashboard from './Pages/Dashboard';
 import Users from './Pages/Users';
 import Supplier from './Pages/Supplier';
 import Subscription from './Pages/Subscription';
-import Orders from './Pages/Orders';
 
 // Admin pages open only after login
 const Private = ({ children }) =>
@@ -17,7 +16,6 @@ const App = () => {
       <Routes>
         <Route path='/' element={<Login />} />
         <Route path='/dashboard' element={<Private><Dashboard /></Private>} />
-        <Route path='/orders' element={<Private><Orders /></Private>} />
         <Route path='/user' element={<Private><Users /></Private>} />
         <Route path='/supplier' element={<Private><Supplier /></Private>} />
         <Route path='/subscription' element={<Private><Subscription /></Private>} />

@@ -13,7 +13,11 @@ import {
   FaTrash,
   FaPlus,
   FaMapMarkerAlt,
-  FaTint
+  FaTint,
+  FaEye,
+  FaShoppingCart,
+  FaTimesCircle,
+  FaRupeeSign
 } from "react-icons/fa";
 import "../Pages/CSS/Supplier.css";
 import adminApi from "../services/api";
@@ -24,6 +28,9 @@ const Supplier = () => {
   const [search, setSearch] = useState("");
   const [suppliers, setSuppliers] = useState([]);
   const [modalShow, setModalShow] = useState(false);
+  const [viewModalShow, setViewModalShow] = useState(false);
+  const [viewLoading, setViewLoading] = useState(false);
+  const [supplierDetails, setSupplierDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const pageSize = 8;
@@ -97,6 +104,21 @@ const Supplier = () => {
       showSuccess(`Supplier status changed to ${status}`);
     } catch (err) {
       showError("Failed to update status");
+    }
+  };
+
+  const handleViewDetails = async (id) => {
+    setViewModalShow(true);
+    setViewLoading(true);
+    setSupplierDetails(null);
+    try {
+      const details = await adminApi.getSupplierDetails(id);
+      setSupplierDetails(details);
+    } catch (err) {
+      showError(err.message || "Failed to load supplier details");
+      setViewModalShow(false);
+    } finally {
+      setViewLoading(false);
     }
   };
 
@@ -272,6 +294,16 @@ const Supplier = () => {
 
                       <td>
                         <div className="supplier-actions">
+                          <button
+                            type="button"
+                            className="btn-saas-secondary"
+                            style={{ padding: '5px 10px', fontSize: '11.5px' }}
+                            onClick={() => handleViewDetails(supplier.id)}
+                            title="View full supplier details"
+                          >
+                            <FaEye /> View
+                          </button>
+
                           {supplier.status !== "Approved" && (
                             <button
                               className="supplier-btn approve"
@@ -472,6 +504,146 @@ const Supplier = () => {
                 </button>
               </div>
             </form>
+          </Modal.Body>
+        </Modal>
+
+        {/* Modal: View Supplier Full Details */}
+        <Modal
+          show={viewModalShow}
+          onHide={() => setViewModalShow(false)}
+          size="lg"
+          centered
+        >
+          <Modal.Header className="d-flex justify-content-between align-items-center">
+            <h4 className="mb-0" style={{ fontWeight: '700', color: '#0F172A' }}>
+              Supplier Full Details &amp; Order Analytics
+            </h4>
+            <button
+              type="button"
+              className="btn btn-light"
+              onClick={() => setViewModalShow(false)}
+            >
+              <IoClose size={20} />
+            </button>
+          </Modal.Header>
+
+          <Modal.Body>
+            {viewLoading ? (
+              <div style={{ padding: '32px', textAlign: 'center', color: '#64748B' }}>
+                Loading supplier details &amp; order history...
+              </div>
+            ) : supplierDetails ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                {/* Profile Summary */}
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '14px',
+                  padding: '16px',
+                  background: '#F8FAFC',
+                  borderRadius: '12px',
+                  border: '1px solid #E2E8F0'
+                }}>
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                    <div className="supplier-avatar" style={{ width: '48px', height: '48px', fontSize: '18px' }}>
+                      {(supplierDetails.supplier.name || 'S').charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h5 style={{ margin: 0, fontWeight: '700', color: '#0F172A' }}>
+                        {supplierDetails.supplier.business || supplierDetails.supplier.name}
+                      </h5>
+                      <div style={{ fontSize: '12.5px', color: '#475569' }}>
+                        Owner: {supplierDetails.supplier.name} • {supplierDetails.supplier.water || 'Both'} Water
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                        <FaPhoneAlt style={{ marginRight: '4px' }} /> {supplierDetails.supplier.phone} &nbsp;|&nbsp;
+                        <FaEnvelope style={{ marginRight: '4px' }} /> {supplierDetails.supplier.email}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                        <FaMapMarkerAlt style={{ color: '#0A8FDA', marginRight: '4px' }} />
+                        {supplierDetails.supplier.fullAddress}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+                    <span className={`supplier-status ${(supplierDetails.supplier.status || 'Approved').toLowerCase()}`}>
+                      {supplierDetails.supplier.status || 'Approved'}
+                    </span>
+                    <span style={{ fontSize: '11.5px', color: '#64748B' }}>
+                      Joined: {supplierDetails.supplier.date || '2026'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Order & Revenue Breakdown */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                  <div style={{ padding: '12px', borderRadius: '10px', background: '#EFF8FE', border: '1px solid #BAE6FD' }}>
+                    <div style={{ fontSize: '11.5px', color: '#0369A1', fontWeight: '600' }}><FaShoppingCart /> Total Orders</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#0F172A' }}>{supplierDetails.stats.totalOrders}</div>
+                  </div>
+                  <div style={{ padding: '12px', borderRadius: '10px', background: '#ECFDF5', border: '1px solid #A7F3D0' }}>
+                    <div style={{ fontSize: '11.5px', color: '#047857', fontWeight: '600' }}><FaCheckCircle /> Delivered</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#047857' }}>{supplierDetails.stats.deliveredOrders}</div>
+                  </div>
+                  <div style={{ padding: '12px', borderRadius: '10px', background: '#FFFBEB', border: '1px solid #FDE68A' }}>
+                    <div style={{ fontSize: '11.5px', color: '#B45309', fontWeight: '600' }}><FaClock /> Pending</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#B45309' }}>{supplierDetails.stats.pendingOrders}</div>
+                  </div>
+                  <div style={{ padding: '12px', borderRadius: '10px', background: '#FEF2F2', border: '1px solid #FECACA' }}>
+                    <div style={{ fontSize: '11.5px', color: '#B91C1C', fontWeight: '600' }}><FaTimesCircle /> Cancelled</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#B91C1C' }}>{supplierDetails.stats.cancelledOrders}</div>
+                  </div>
+                  <div style={{ padding: '12px', borderRadius: '10px', background: '#F5F3FF', border: '1px solid #DDD6FE' }}>
+                    <div style={{ fontSize: '11.5px', color: '#6D28D9', fontWeight: '600' }}><FaRupeeSign /> Revenue</div>
+                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#6D28D9' }}>₹{supplierDetails.stats.totalRevenue}</div>
+                  </div>
+                </div>
+
+                {/* Recent Orders for this Supplier */}
+                <div>
+                  <h6 style={{ fontWeight: '600', marginBottom: '10px', color: '#0F172A' }}>
+                    Recent Orders ({supplierDetails.orders.length})
+                  </h6>
+                  {supplierDetails.orders.length > 0 ? (
+                    <div style={{ maxHeight: '220px', overflowY: 'auto', border: '1px solid #E2E8F0', borderRadius: '10px' }}>
+                      <table className="saas-table" style={{ fontSize: '12.5px' }}>
+                        <thead>
+                          <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Water &amp; Qty</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {supplierDetails.orders.map((ord) => (
+                            <tr key={ord.orderId || ord.id}>
+                              <td><strong>#{ord.orderId || ord.id}</strong></td>
+                              <td>{ord.userDetails?.name || 'Customer'}</td>
+                              <td>{ord.quantity || 1} × {ord.waterType || 'Normal'}</td>
+                              <td><strong>₹{ord.totalPrice || 30}</strong></td>
+                              <td>
+                                <span className={`supplier-status ${
+                                  ord.status === 'Delivered' ? 'approved' : ord.status === 'Cancelled' ? 'rejected' : 'pending'
+                                }`}>
+                                  {ord.status || 'Placed'}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div style={{ padding: '18px', textAlign: 'center', background: '#F8FAFC', borderRadius: '10px', color: '#64748B', fontSize: '13px' }}>
+                      No orders placed with this supplier yet.
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </Modal.Body>
         </Modal>
       </div>

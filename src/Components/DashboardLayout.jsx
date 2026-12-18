@@ -73,7 +73,6 @@ const DashboardLayout = ({ children }) => {
 
   const menuItems = [
     { title: "Dashboard", path: "/dashboard", icon: <FaTachometerAlt /> },
-    { title: "All Orders", path: "/orders", icon: <FaShoppingCart /> },
     { title: "Users", path: "/user", icon: <FaUsers /> },
     { title: "Suppliers", path: "/supplier", icon: <FaStore /> },
     { title: "Subscriptions", path: "/subscription", icon: <FaCreditCard /> }
