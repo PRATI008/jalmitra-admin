@@ -317,6 +317,11 @@ const Supplier = () => {
                         <span className={`supplier-status ${(supplier.status || 'Approved').toLowerCase()}`}>
                           {supplier.status || 'Approved'}
                         </span>
+                        {supplier.isAvailable === false && (
+                          <span style={{ display: 'block', marginTop: '4px', fontSize: '10.5px', fontWeight: 600, color: '#B91C1C' }}>
+                            Paused / Unavailable
+                          </span>
+                        )}
                       </td>
 
                       <td>
