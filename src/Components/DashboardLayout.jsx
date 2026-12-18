@@ -39,16 +39,42 @@ const DashboardLayout = ({ children }) => {
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
+  const loadAdminNotifications = () => {
+    Promise.all([
+      adminApi.getSuppliers({ page: 1, limit: 3 }),
+      adminApi.getUsers({ page: 1, limit: 2 }),
+      adminApi.getSubscriptions({ page: 1, limit: 2 })
+    ]).then(([supRes, usrRes, subRes]) => {
+      const supList = (supRes?.data || []).map((s) => ({
+        id: `sup-${s.id}`,
+        title: `Supplier Joined: ${s.name}`,
+        message: `${s.business || s.name} • ${s.location || 'Lucknow'}`,
+        path: "/supplier"
+      }));
+      const usrList = (usrRes?.data || []).map((u) => ({
+        id: `usr-${u.id || u.mobile}`,
+        title: `New Customer: ${u.name}`,
+        message: `${u.mobile} • ${u.location || 'Lucknow'}`,
+        path: "/user"
+      }));
+      const subList = (subRes?.data || []).map((p) => ({
+        id: `sub-${p.id}`,
+        title: `Plan: ${p.name}`,
+        message: `₹${p.price} • ${p.duration}`,
+        path: "/subscription"
+      }));
+      setRecentNotifs([...supList, ...usrList, ...subList]);
+    }).catch(() => {});
+  };
+
   useEffect(() => {
     const user = adminApi.getStoredAdmin();
     if (user) {
       setAdminUser(user);
     }
-    adminApi.getStats().then((stats) => {
-      if (stats?.recentOrders) {
-        setRecentNotifs(stats.recentOrders.slice(0, 4));
-      }
-    }).catch(() => {});
+    loadAdminNotifications();
+    const timer = setInterval(loadAdminNotifications, 10000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -106,13 +132,8 @@ const DashboardLayout = ({ children }) => {
   const handlePageRefresh = () => {
     setRefreshing(true);
     setRefreshKey((k) => k + 1);
-    adminApi.getStats().then((stats) => {
-      if (stats?.recentOrders) {
-        setRecentNotifs(stats.recentOrders.slice(0, 4));
-      }
-    }).catch(() => {}).finally(() => {
-      setTimeout(() => setRefreshing(false), 350);
-    });
+    loadAdminNotifications();
+    setTimeout(() => setRefreshing(false), 350);
   };
 
   const unreadNotifCount = recentNotifs.filter((o) => !readNotifIds.includes(o.orderId || o.id)).length;
@@ -225,10 +246,10 @@ const DashboardLayout = ({ children }) => {
 
               {notifOpen && (
                 <div className="topbar-dropdown topbar-notif-dropdown">
-                  <div className="dropdown-header-meta" style={{ paddingTop: 2, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div className="dropdown-header-meta" style={{ paddingTop: 2, paddingBottom: 10, borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
-                      <strong>Platform Activity</strong>
-                      <span>{unreadNotifCount} unread updates</span>
+                      <strong style={{ fontSize: "14px", fontWeight: 700, color: "#0F172A" }}>Platform Notifications</strong>
+                      <span style={{ fontSize: "11.5px", color: "#64748B" }}>{unreadNotifCount} unread updates</span>
                     </div>
                     {unreadNotifCount > 0 && (
                       <button
@@ -247,34 +268,39 @@ const DashboardLayout = ({ children }) => {
                       </button>
                     )}
                   </div>
-                  {recentNotifs.length === 0 ? (
+                  {recentNotifs.filter((item) => !readNotifIds.includes(item.id)).length === 0 ? (
                     <div style={{ padding: "12px 8px", fontSize: "12px", color: "var(--text-muted)" }}>
-                      No recent activity.
+                      No new notifications.
                     </div>
                   ) : (
-                    recentNotifs.map((ord) => {
-                      const nid = ord.orderId || ord.id;
-                      const isRead = readNotifIds.includes(nid);
-                      return (
-                        <div
-                          key={nid}
-                          className="notif-mini-item"
-                          onClick={() => markNotifRead(nid)}
-                          style={{
-                            background: isRead ? "transparent" : "var(--primary-light)",
-                            borderLeft: isRead ? "3px solid transparent" : "3px solid var(--primary)",
-                            marginBottom: "4px"
-                          }}
-                        >
-                          <strong style={{ fontSize: "12.5px", color: "var(--text-main)", marginBottom: "2px" }}>
-                            Order #{nid} · {ord.status || "Placed"}
-                          </strong>
-                          <span style={{ display: "block", fontSize: "11.5px", color: "var(--text-secondary)" }}>
-                            Customer: {ord.userDetails?.name || "Customer"} • ₹{ord.totalPrice || 30}
-                          </span>
-                        </div>
-                      );
-                    })
+                    recentNotifs
+                      .filter((item) => !readNotifIds.includes(item.id))
+                      .map((item) => {
+                        const nid = item.id;
+                        return (
+                          <div
+                            key={nid}
+                            className="notif-mini-item"
+                            onClick={() => {
+                              markNotifRead(nid);
+                              setNotifOpen(false);
+                              if (item.path) navigate(item.path);
+                            }}
+                            style={{
+                              background: "var(--primary-light)",
+                              borderLeft: "3px solid var(--primary)",
+                              marginBottom: "4px"
+                            }}
+                          >
+                            <div style={{ fontSize: "13px", fontWeight: 700, color: "#0F172A", lineHeight: 1.3 }}>
+                              {item.title}
+                            </div>
+                            <div style={{ fontSize: "12px", fontWeight: 400, color: "#64748B", marginTop: "4px", lineHeight: 1.4 }}>
+                              {item.message}
+                            </div>
+                          </div>
+                        );
+                      })
                   )}
                 </div>
               )}
