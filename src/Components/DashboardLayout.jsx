@@ -14,7 +14,8 @@ import {
   FaChevronDown,
   FaCog,
   FaUserShield,
-  FaTint
+  FaTint,
+  FaSyncAlt
 } from "react-icons/fa";
 import { IoCloseSharp } from "react-icons/io5";
 import adminApi from "../services/api";
@@ -25,7 +26,16 @@ const DashboardLayout = ({ children }) => {
   const [quickSearch, setQuickSearch] = useState("");
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const [recentNotifs, setRecentNotifs] = useState([]);
+  const [readNotifIds, setReadNotifIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("adminReadNotifs") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
@@ -77,6 +87,35 @@ const DashboardLayout = ({ children }) => {
     { title: "Suppliers", path: "/supplier", icon: <FaStore /> },
     { title: "Subscriptions", path: "/subscription", icon: <FaCreditCard /> }
   ];
+
+  const markNotifRead = (id) => {
+    setReadNotifIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      localStorage.setItem("adminReadNotifs", JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const markAllNotifsRead = () => {
+    const allIds = recentNotifs.map((o) => o.orderId || o.id);
+    setReadNotifIds(allIds);
+    localStorage.setItem("adminReadNotifs", JSON.stringify(allIds));
+  };
+
+  const handlePageRefresh = () => {
+    setRefreshing(true);
+    setRefreshKey((k) => k + 1);
+    adminApi.getStats().then((stats) => {
+      if (stats?.recentOrders) {
+        setRecentNotifs(stats.recentOrders.slice(0, 4));
+      }
+    }).catch(() => {}).finally(() => {
+      setTimeout(() => setRefreshing(false), 350);
+    });
+  };
+
+  const unreadNotifCount = recentNotifs.filter((o) => !readNotifIds.includes(o.orderId || o.id)).length;
 
   const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
 
@@ -156,6 +195,17 @@ const DashboardLayout = ({ children }) => {
           </div>
 
           <div className="topbar-right" ref={dropdownRef}>
+            {/* Global Page Refresh Button */}
+            <button
+              type="button"
+              className="topbar-icon-btn"
+              onClick={handlePageRefresh}
+              title="Refresh current page data"
+              aria-label="Refresh page"
+            >
+              <FaSyncAlt style={{ transition: "transform 0.35s ease", transform: refreshing ? "rotate(360deg)" : "none" }} />
+            </button>
+
             {/* Notification Bell */}
             <div style={{ position: "relative" }}>
               <button
@@ -168,35 +218,63 @@ const DashboardLayout = ({ children }) => {
                 aria-label="Notifications"
               >
                 <FaBell />
-                {recentNotifs.length > 0 && (
-                  <span className="topbar-notif-badge">{recentNotifs.length}</span>
+                {unreadNotifCount > 0 && (
+                  <span className="topbar-notif-badge">{unreadNotifCount}</span>
                 )}
               </button>
 
               {notifOpen && (
                 <div className="topbar-dropdown topbar-notif-dropdown">
-                  <div className="dropdown-header-meta" style={{ paddingTop: 2 }}>
-                    <strong>Recent Platform Activity</strong>
-                    <span>Latest orders &amp; updates</span>
+                  <div className="dropdown-header-meta" style={{ paddingTop: 2, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <strong>Platform Activity</strong>
+                      <span>{unreadNotifCount} unread updates</span>
+                    </div>
+                    {unreadNotifCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllNotifsRead}
+                        style={{
+                          background: "var(--primary-light)",
+                          color: "var(--primary)",
+                          borderRadius: "6px",
+                          padding: "4px 8px",
+                          fontSize: "11px",
+                          fontWeight: 600
+                        }}
+                      >
+                        Mark all read
+                      </button>
+                    )}
                   </div>
                   {recentNotifs.length === 0 ? (
                     <div style={{ padding: "12px 8px", fontSize: "12px", color: "var(--text-muted)" }}>
                       No recent activity.
                     </div>
                   ) : (
-                    recentNotifs.map((ord) => (
-                      <div
-                        key={ord.orderId || ord.id}
-                        className="notif-mini-item"
-                        onClick={() => {
-                          setNotifOpen(false);
-                          navigate("/orders");
-                        }}
-                      >
-                        <strong>Order #{ord.orderId || ord.id} · {ord.status || "Placed"}</strong>
-                        <span>{ord.userDetails?.name || "Customer"} — ₹{ord.totalPrice || 30}</span>
-                      </div>
-                    ))
+                    recentNotifs.map((ord) => {
+                      const nid = ord.orderId || ord.id;
+                      const isRead = readNotifIds.includes(nid);
+                      return (
+                        <div
+                          key={nid}
+                          className="notif-mini-item"
+                          onClick={() => markNotifRead(nid)}
+                          style={{
+                            background: isRead ? "transparent" : "var(--primary-light)",
+                            borderLeft: isRead ? "3px solid transparent" : "3px solid var(--primary)",
+                            marginBottom: "4px"
+                          }}
+                        >
+                          <strong style={{ fontSize: "12.5px", color: "var(--text-main)", marginBottom: "2px" }}>
+                            Order #{nid} · {ord.status || "Placed"}
+                          </strong>
+                          <span style={{ display: "block", fontSize: "11.5px", color: "var(--text-secondary)" }}>
+                            Customer: {ord.userDetails?.name || "Customer"} • ₹{ord.totalPrice || 30}
+                          </span>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               )}
@@ -264,7 +342,7 @@ const DashboardLayout = ({ children }) => {
           </div>
         </header>
 
-        <section className="dashboardLayout-content saas-page-enter">
+        <section className="dashboardLayout-content saas-page-enter" key={refreshKey}>
           {children}
         </section>
       </main>

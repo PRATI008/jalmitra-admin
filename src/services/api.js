@@ -52,15 +52,21 @@ export const adminApi = {
   },
 
   // 3. User Management
-  async getUsers() {
+  async getUsers(params = {}) {
     try {
-      const res = await fetch(`${API_BASE}/admin/users`);
+      const qs = new URLSearchParams();
+      if (params.q) qs.set('q', params.q);
+      if (params.page) qs.set('page', params.page);
+      if (params.limit) qs.set('limit', params.limit);
+      const query = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await fetch(`${API_BASE}/admin/users${query}`);
       if (!res.ok) throw new Error('Failed to fetch users');
       const data = await res.json();
+      if (params.page || params.limit) return data;
       return data.data || [];
     } catch (err) {
       console.warn('Users fetch error:', err.message);
-      return [];
+      return params.page || params.limit ? { data: [], total: 0, page: 1, totalPages: 1 } : [];
     }
   },
 
@@ -90,6 +96,17 @@ export const adminApi = {
     return data.data;
   },
 
+  async resetUserPassword(id, password) {
+    const res = await fetch(`${API_BASE}/admin/users/${id}/password`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || 'Failed to reset password');
+    return data;
+  },
+
   async deleteUser(id) {
     const res = await fetch(`${API_BASE}/admin/users/${id}`, {
       method: 'DELETE'
@@ -102,15 +119,21 @@ export const adminApi = {
   },
 
   // 4. Supplier Management
-  async getSuppliers() {
+  async getSuppliers(params = {}) {
     try {
-      const res = await fetch(`${API_BASE}/admin/suppliers`);
+      const qs = new URLSearchParams();
+      if (params.q) qs.set('q', params.q);
+      if (params.page) qs.set('page', params.page);
+      if (params.limit) qs.set('limit', params.limit);
+      const query = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await fetch(`${API_BASE}/admin/suppliers${query}`);
       if (!res.ok) throw new Error('Failed to fetch suppliers');
       const data = await res.json();
+      if (params.page || params.limit) return data;
       return data.data || [];
     } catch (err) {
       console.warn('Suppliers fetch error:', err.message);
-      return [];
+      return params.page || params.limit ? { data: [], total: 0, page: 1, totalPages: 1 } : [];
     }
   },
 
@@ -147,6 +170,17 @@ export const adminApi = {
       throw new Error(data.message || 'Failed to update supplier status');
     }
     return data.data;
+  },
+
+  async resetSupplierPassword(id, password) {
+    const res = await fetch(`${API_BASE}/admin/suppliers/${id}/password`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || 'Failed to reset password');
+    return data;
   },
 
   async deleteSupplier(id) {

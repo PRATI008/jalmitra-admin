@@ -357,10 +357,11 @@ const Subscription = () => {
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
                   >
-                    <option value="1 Month">1 Month</option>
-                    <option value="3 Months">3 Months</option>
-                    <option value="6 Months">6 Months</option>
-                    <option value="1 Year">1 Year</option>
+                    <option value="Free Trial">Free Trial</option>
+                    <option value="Weekly">Weekly</option>
+                    <option value="Monthly">Monthly</option>
+                    <option value="Yearly">Yearly</option>
+                    <option value="Custom">Custom</option>
                   </select>
                 </div>
               </div>

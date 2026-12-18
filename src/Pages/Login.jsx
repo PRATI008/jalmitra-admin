@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaLock, FaEnvelope, FaEye, FaEyeSlash, FaTint, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import '../Pages/CSS/Login.css';
@@ -7,18 +7,11 @@ import { showSuccess, showError } from '../utils/notify';
 
 const Login = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@jalmitra.com');
-  const [password, setPassword] = useState('admin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    const token = localStorage.getItem('adminToken');
-    if (token) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [navigate]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -79,14 +72,16 @@ const Login = () => {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="admin-form">
+          <form onSubmit={handleLogin} className="admin-form" autoComplete="off">
             <div className="form-group">
               <label>Admin Email</label>
               <div className="input-group">
                 <span className="input-icon"><FaEnvelope /></span>
                 <input
                   type="email"
-                  placeholder="admin@jalmitra.com"
+                  name="admin_email_field"
+                  autoComplete="off"
+                  placeholder="Enter admin email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -100,6 +95,8 @@ const Login = () => {
                 <span className="input-icon"><FaLock /></span>
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="admin_password_field"
+                  autoComplete="new-password"
                   placeholder="Enter admin password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -118,13 +115,6 @@ const Login = () => {
             <button type="submit" className="login-submit-btn" disabled={loading}>
               {loading ? 'Authenticating...' : 'Sign In to Dashboard'}
             </button>
-
-            <div className="demo-credentials-box">
-              <span>Demo Login:</span>
-              <button type="button" onClick={fillDemo} className="fill-demo-btn">
-                admin@jalmitra.com / admin
-              </button>
-            </div>
           </form>
         </div>
       </div>

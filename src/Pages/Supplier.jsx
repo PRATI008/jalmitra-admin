@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../Components/DashboardLayout";
 import Table from 'react-bootstrap/Table';
 import Modal from 'react-bootstrap/Modal';
@@ -17,16 +18,20 @@ import {
   FaEye,
   FaShoppingCart,
   FaTimesCircle,
-  FaRupeeSign
+  FaRupeeSign,
+  FaKey
 } from "react-icons/fa";
+import Swal from "sweetalert2";
 import "../Pages/CSS/Supplier.css";
 import adminApi from "../services/api";
 import { showSuccess, showError, showWarning, confirmAction } from "../utils/notify";
 import { TableSkeleton, TableEmptyState, TablePagination } from "../Components/AdminTableControls";
 
 const Supplier = () => {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [suppliers, setSuppliers] = useState([]);
+  const [totalSuppliers, setTotalSuppliers] = useState(0);
   const [modalShow, setModalShow] = useState(false);
   const [viewModalShow, setViewModalShow] = useState(false);
   const [viewLoading, setViewLoading] = useState(false);
@@ -42,13 +47,19 @@ const Supplier = () => {
   const [email, setEmail] = useState("");
   const [location, setLocation] = useState("");
   const [waterType, setWaterType] = useState("Both");
+  const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const fetchSuppliers = async () => {
+  const fetchSuppliers = async (qVal = search, pVal = page) => {
+    setLoading(true);
     try {
-      const data = await adminApi.getSuppliers();
-      if (Array.isArray(data)) {
-        setSuppliers(data);
+      const res = await adminApi.getSuppliers({ q: qVal, page: pVal, limit: pageSize });
+      if (res && Array.isArray(res.data)) {
+        setSuppliers(res.data);
+        setTotalSuppliers(res.total ?? res.data.length);
+      } else if (Array.isArray(res)) {
+        setSuppliers(res);
+        setTotalSuppliers(res.length);
       }
     } catch (error) {
       console.error("Error fetching suppliers:", error);
@@ -58,8 +69,9 @@ const Supplier = () => {
   };
 
   useEffect(() => {
-    fetchSuppliers();
-  }, []);
+    const t = setTimeout(() => fetchSuppliers(search, page), 200);
+    return () => clearTimeout(t);
+  }, [search, page]);
 
   const handleCreateSupplier = async (e) => {
     e.preventDefault();
@@ -77,6 +89,7 @@ const Supplier = () => {
         email: email || `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@jalmitra.com`,
         location: location || "Lucknow",
         waterType,
+        password: password.trim() || "password123",
         date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
       });
 
@@ -88,6 +101,7 @@ const Supplier = () => {
       setPhone("");
       setEmail("");
       setLocation("");
+      setPassword("");
     } catch (err) {
       showError(err.message || "Failed to create supplier");
     } finally {
@@ -122,6 +136,25 @@ const Supplier = () => {
     }
   };
 
+  const handleResetPassword = async (id, supName) => {
+    const { value: newPwd } = await Swal.fire({
+      title: `Reset Password`,
+      text: `Enter new login password for ${supName}`,
+      input: 'password',
+      inputPlaceholder: 'Enter new password',
+      showCancelButton: true,
+      confirmButtonColor: '#0A8FDA',
+      confirmButtonText: 'Update Password'
+    });
+    if (!newPwd || !newPwd.trim()) return;
+    try {
+      await adminApi.resetSupplierPassword(id, newPwd.trim());
+      showSuccess(`Password reset for ${supName}`);
+    } catch (err) {
+      showError(err.message || "Failed to reset password");
+    }
+  };
+
   const handleDelete = async (id) => {
     const res = await confirmAction("Delete Supplier?", "Are you sure you want to delete this supplier?", "Yes, delete");
     if (!res.isConfirmed) return;
@@ -134,15 +167,9 @@ const Supplier = () => {
     }
   };
 
-  const filteredSuppliers = suppliers.filter((s) =>
-    `${s.name || ''} ${s.business || ''} ${s.email || ''} ${s.phone || ''} ${s.location || ''}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
   const approved = suppliers.filter(s => (s.status || "Approved") === "Approved").length;
   const pending = suppliers.filter(s => s.status === "Pending").length;
-  const paginatedSuppliers = filteredSuppliers.slice((page - 1) * pageSize, page * pageSize);
+  const paginatedSuppliers = suppliers;
 
   return (
     <DashboardLayout>
@@ -225,7 +252,7 @@ const Supplier = () => {
                 type="text"
                 placeholder="Search vendor name, business, area..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
           </div>
@@ -298,7 +325,7 @@ const Supplier = () => {
                             type="button"
                             className="btn-saas-secondary"
                             style={{ padding: '5px 10px', fontSize: '11.5px' }}
-                            onClick={() => handleViewDetails(supplier.id)}
+                            onClick={() => navigate(`/supplier/${supplier.id}`)}
                             title="View full supplier details"
                           >
                             <FaEye /> View
@@ -344,6 +371,16 @@ const Supplier = () => {
 
                           <button
                             type="button"
+                            className="btn-saas-secondary"
+                            style={{ padding: '5px 9px', fontSize: '11.5px' }}
+                            onClick={() => handleResetPassword(supplier.id, supplier.name)}
+                            title="Reset supplier password"
+                          >
+                            <FaKey />
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => handleDelete(supplier.id)}
                             style={{
                               background: '#ffebeb',
@@ -374,7 +411,7 @@ const Supplier = () => {
           </div>
           <TablePagination
             currentPage={page}
-            totalItems={filteredSuppliers.length}
+            totalItems={totalSuppliers}
             pageSize={pageSize}
             onPageChange={setPage}
           />
@@ -483,6 +520,20 @@ const Supplier = () => {
                   placeholder="e.g. Aliganj, Lucknow"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '13px', fontWeight: '600', color: '#2c445a', marginBottom: '5px' }}>
+                  Login Password *
+                </label>
+                <input
+                  type="password"
+                  className="form-control"
+                  placeholder="Create password for supplier login"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
               </div>
 

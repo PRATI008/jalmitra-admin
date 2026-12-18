@@ -9,8 +9,10 @@ import {
   FaPhoneAlt,
   FaUserSlash,
   FaTrash,
-  FaMapMarkerAlt
+  FaMapMarkerAlt,
+  FaKey
 } from "react-icons/fa";
+import Swal from "sweetalert2";
 import "../Pages/CSS/Users.css";
 import adminApi from "../services/api";
 import { showSuccess, showError, confirmAction } from "../utils/notify";
@@ -19,15 +21,21 @@ import { TableSkeleton, TableEmptyState, TablePagination } from "../Components/A
 const Users = () => {
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState([]);
+  const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const pageSize = 8;
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (qVal = search, pVal = page) => {
+    setLoading(true);
     try {
-      const data = await adminApi.getUsers();
-      if (Array.isArray(data)) {
-        setUsers(data);
+      const res = await adminApi.getUsers({ q: qVal, page: pVal, limit: pageSize });
+      if (res && Array.isArray(res.data)) {
+        setUsers(res.data);
+        setTotalUsers(res.total ?? res.data.length);
+      } else if (Array.isArray(res)) {
+        setUsers(res);
+        setTotalUsers(res.length);
       }
     } catch (error) {
       console.error("Error fetching users:", error);
@@ -37,8 +45,9 @@ const Users = () => {
   };
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    const t = setTimeout(() => fetchUsers(search, page), 200);
+    return () => clearTimeout(t);
+  }, [search, page]);
 
   const toggleStatus = async (id, currentStatus) => {
     const newStatus = currentStatus === "Active" ? "Blocked" : "Active";
@@ -50,6 +59,25 @@ const Users = () => {
       showSuccess(`User status updated to ${newStatus}`);
     } catch (err) {
       showError("Failed to update status");
+    }
+  };
+
+  const handleResetPassword = async (id, userName) => {
+    const { value: newPwd } = await Swal.fire({
+      title: `Reset Password`,
+      text: `Enter new password for ${userName}`,
+      input: 'password',
+      inputPlaceholder: 'Enter new password',
+      showCancelButton: true,
+      confirmButtonColor: '#0A8FDA',
+      confirmButtonText: 'Update Password'
+    });
+    if (!newPwd || !newPwd.trim()) return;
+    try {
+      await adminApi.resetUserPassword(id, newPwd.trim());
+      showSuccess(`Password reset for ${userName}`);
+    } catch (err) {
+      showError(err.message || "Failed to reset password");
     }
   };
 
@@ -65,15 +93,9 @@ const Users = () => {
     }
   };
 
-  const filteredUsers = users.filter((user) =>
-    `${user.name || ''} ${user.email || ''} ${user.mobile || ''} ${user.location || ''}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
   const activeUsers = users.filter(u => (u.status || "Active") === "Active").length;
   const blockedUsers = users.filter(u => u.status === "Blocked").length;
-  const paginatedUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
+  const paginatedUsers = users;
 
   return (
     <DashboardLayout>
@@ -133,7 +155,7 @@ const Users = () => {
                 type="text"
                 placeholder="Search name, phone, email, city..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
           </div>
@@ -212,6 +234,15 @@ const Users = () => {
                           </button>
                           <button
                             type="button"
+                            className="btn-saas-secondary"
+                            style={{ padding: '5px 9px', fontSize: '11.5px' }}
+                            onClick={() => handleResetPassword(user.id || user.mobile, user.name)}
+                            title="Reset user password"
+                          >
+                            <FaKey />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleDelete(user.id)}
                             style={{
                               background: '#ffebeb',
@@ -242,7 +273,7 @@ const Users = () => {
 
           <TablePagination
             currentPage={page}
-            totalItems={filteredUsers.length}
+            totalItems={totalUsers}
             pageSize={pageSize}
             onPageChange={setPage}
           />
