@@ -1,5 +1,11 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+};
 import Login from './Pages/Login';
 import Dashboard from './Pages/Dashboard';
 import Users from './Pages/Users';
@@ -14,6 +20,7 @@ const Private = ({ children }) =>
 const App = () => {
   return (
     <Router>
+      <ScrollToTop />
       <Routes>
         <Route path='/' element={<Login />} />
         <Route path='/dashboard' element={<Private><Dashboard /></Private>} />
