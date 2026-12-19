@@ -5,6 +5,23 @@ const API_BASE =
     ? 'http://localhost:5000/api'
     : 'https://jalmitra-backend-h0ky.onrender.com/api');
 
+const authFetch = async (url, options = {}) => {
+  const token = localStorage.getItem('adminToken');
+  const headers = {
+    ...(options.headers || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401 && typeof window !== 'undefined') {
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
+    if (window.location.pathname !== '/') {
+      window.location.href = '/';
+    }
+  }
+  return res;
+};
+
 export const adminApi = {
   // 1. Auth
   async login(email, password) {
@@ -41,7 +58,7 @@ export const adminApi = {
   // 2. Stats & Overview
   async getStats() {
     try {
-      const res = await fetch(`${API_BASE}/admin/stats`);
+      const res = await authFetch(`${API_BASE}/admin/stats`);
       if (!res.ok) throw new Error('Failed to fetch stats');
       const data = await res.json();
       return data.data;
@@ -59,7 +76,7 @@ export const adminApi = {
       if (params.page) qs.set('page', params.page);
       if (params.limit) qs.set('limit', params.limit);
       const query = qs.toString() ? `?${qs.toString()}` : '';
-      const res = await fetch(`${API_BASE}/admin/users${query}`);
+      const res = await authFetch(`${API_BASE}/admin/users${query}`);
       if (!res.ok) throw new Error('Failed to fetch users');
       const data = await res.json();
       if (params.page || params.limit) return data;
@@ -71,7 +88,7 @@ export const adminApi = {
   },
 
   async createUser(userData) {
-    const res = await fetch(`${API_BASE}/admin/users`, {
+    const res = await authFetch(`${API_BASE}/admin/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(userData)
@@ -84,7 +101,7 @@ export const adminApi = {
   },
 
   async updateUserStatus(id, status) {
-    const res = await fetch(`${API_BASE}/admin/users/${id}/status`, {
+    const res = await authFetch(`${API_BASE}/admin/users/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
@@ -97,7 +114,7 @@ export const adminApi = {
   },
 
   async resetUserPassword(id, password) {
-    const res = await fetch(`${API_BASE}/admin/users/${id}/password`, {
+    const res = await authFetch(`${API_BASE}/admin/users/${id}/password`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password })
@@ -108,7 +125,7 @@ export const adminApi = {
   },
 
   async deleteUser(id) {
-    const res = await fetch(`${API_BASE}/admin/users/${id}`, {
+    const res = await authFetch(`${API_BASE}/admin/users/${id}`, {
       method: 'DELETE'
     });
     const data = await res.json();
@@ -126,7 +143,7 @@ export const adminApi = {
       if (params.page) qs.set('page', params.page);
       if (params.limit) qs.set('limit', params.limit);
       const query = qs.toString() ? `?${qs.toString()}` : '';
-      const res = await fetch(`${API_BASE}/admin/suppliers${query}`);
+      const res = await authFetch(`${API_BASE}/admin/suppliers${query}`);
       if (!res.ok) throw new Error('Failed to fetch suppliers');
       const data = await res.json();
       if (params.page || params.limit) return data;
@@ -138,7 +155,7 @@ export const adminApi = {
   },
 
   async getSupplierDetails(id) {
-    const res = await fetch(`${API_BASE}/admin/suppliers/${id}/details`);
+    const res = await authFetch(`${API_BASE}/admin/suppliers/${id}/details`);
     const data = await res.json();
     if (!res.ok || !data.success) {
       throw new Error(data.message || 'Failed to fetch supplier details');
@@ -147,7 +164,7 @@ export const adminApi = {
   },
 
   async createSupplier(supplierData) {
-    const res = await fetch(`${API_BASE}/admin/suppliers`, {
+    const res = await authFetch(`${API_BASE}/admin/suppliers`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(supplierData)
@@ -160,7 +177,7 @@ export const adminApi = {
   },
 
   async updateSupplierStatus(id, status) {
-    const res = await fetch(`${API_BASE}/admin/suppliers/${id}/status`, {
+    const res = await authFetch(`${API_BASE}/admin/suppliers/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
@@ -173,7 +190,7 @@ export const adminApi = {
   },
 
   async resetSupplierPassword(id, password) {
-    const res = await fetch(`${API_BASE}/admin/suppliers/${id}/password`, {
+    const res = await authFetch(`${API_BASE}/admin/suppliers/${id}/password`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password })
@@ -184,7 +201,7 @@ export const adminApi = {
   },
 
   async deleteSupplier(id) {
-    const res = await fetch(`${API_BASE}/admin/suppliers/${id}`, {
+    const res = await authFetch(`${API_BASE}/admin/suppliers/${id}`, {
       method: 'DELETE'
     });
     const data = await res.json();
@@ -197,7 +214,7 @@ export const adminApi = {
   // 5. Subscription Management
   async getSubscriptions() {
     try {
-      const res = await fetch(`${API_BASE}/admin/subscriptions`);
+      const res = await authFetch(`${API_BASE}/admin/subscriptions`);
       if (!res.ok) throw new Error('Failed to fetch subscriptions');
       const data = await res.json();
       return data.data || [];
@@ -208,7 +225,7 @@ export const adminApi = {
   },
 
   async createSubscription(planData) {
-    const res = await fetch(`${API_BASE}/admin/subscriptions`, {
+    const res = await authFetch(`${API_BASE}/admin/subscriptions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(planData)
@@ -221,7 +238,7 @@ export const adminApi = {
   },
 
   async updateSubscriptionStatus(id, status) {
-    const res = await fetch(`${API_BASE}/admin/subscriptions/${id}/status`, {
+    const res = await authFetch(`${API_BASE}/admin/subscriptions/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
@@ -234,7 +251,7 @@ export const adminApi = {
   },
 
   async deleteSubscription(id) {
-    const res = await fetch(`${API_BASE}/admin/subscriptions/${id}`, {
+    const res = await authFetch(`${API_BASE}/admin/subscriptions/${id}`, {
       method: 'DELETE'
     });
     const data = await res.json();
@@ -247,7 +264,7 @@ export const adminApi = {
   // 6. Platform Orders
   async getOrders() {
     try {
-      const res = await fetch(`${API_BASE}/admin/orders`);
+      const res = await authFetch(`${API_BASE}/admin/orders`);
       if (!res.ok) throw new Error('Failed to fetch orders');
       const data = await res.json();
       return data.data || [];
@@ -258,7 +275,7 @@ export const adminApi = {
   },
 
   async updateOrderStatus(id, status) {
-    const res = await fetch(`${API_BASE}/admin/orders/${id}/status`, {
+    const res = await authFetch(`${API_BASE}/admin/orders/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
